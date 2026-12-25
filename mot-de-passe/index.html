@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mot de passe</title>
+<meta name="claude:search" content="Jeu de mots à voix haute pour une soirée, sur un seul téléphone : deux duos s'affrontent, chacun fait deviner des mots à son partenaire avec des indices d'un seul mot. Manche de rapidité, duel, finale par paliers, minuterie et arbitrage au bip. Écrans de couleur vive, bleu, jaune et rose. Un jeu du type Password.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="icon" href="icones/icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mot de passe">
+<meta name="theme-color" content="#2338d1">
+<link rel="preload" href="polices/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="vue"></main>
+
+<!-- Dessins réutilisés par les écrans : les épaules prennent la couleur du duo -->
+<svg class="reserve" aria-hidden="true" focusable="false">
+  <symbol id="duo-0" viewBox="0 0 200 112">
+    <path class="epaules" d="M4 112c0-22 18-32 42-32s42 10 42 32zM112 112c0-22 18-32 42-32s42 10 42 32z"/>
+    <path fill="#7a3f22" d="M38 66h16v22a8 8 0 0 1-16 0z"/><path fill="#e0a67c" d="M146 66h16v22a8 8 0 0 1-16 0z"/>
+    <circle cx="46" cy="48" r="26" fill="#9a5531"/>
+    <path fill="#0e1550" d="M19 50c-6-30 12-40 28-40 18 0 32 12 26 34-6-12-14-17-24-17-13 0-24 8-30 23z"/>
+    <circle cx="44" cy="48" r="3" fill="#0e1550"/><circle cx="62" cy="48" r="3" fill="#0e1550"/>
+    <ellipse cx="54" cy="61" rx="6" ry="7" fill="#0e1550"/><ellipse cx="54" cy="65" rx="4" ry="3" fill="#ff5a5f"/>
+    <circle cx="154" cy="48" r="26" fill="#f6c39c"/>
+    <path fill="#c4481f" d="M127 46c0-22 12-34 28-34 17 0 28 13 27 38l-4 22c-4 0-6-3-6-8 2-14 0-24-6-30-10 6-26 8-39 12z"/>
+    <circle cx="138" cy="50" r="3" fill="#0e1550"/><circle cx="156" cy="50" r="3" fill="#0e1550"/>
+    <path fill="none" stroke="#0e1550" stroke-width="3" stroke-linecap="round" d="M139 62c4 4 10 4 14 0"/>
+    <path fill="#fff" d="M80 14h40a7 7 0 0 1 7 7v16a7 7 0 0 1-7 7H92l-10 10 1-10h-3a7 7 0 0 1-7-7V21a7 7 0 0 1 7-7z"/>
+    <path stroke="#0e1550" stroke-width="5" stroke-linecap="round" d="M85 29h1M100 29h1M115 29h1"/>
+  </symbol>
+  <symbol id="duo-1" viewBox="0 0 200 112">
+    <path class="epaules" d="M4 112c0-22 18-32 42-32s42 10 42 32zM112 112c0-22 18-32 42-32s42 10 42 32z"/>
+    <path fill="#d99a6c" d="M38 66h16v22a8 8 0 0 1-16 0z"/><path fill="#5d2f1c" d="M146 66h16v22a8 8 0 0 1-16 0z"/>
+    <circle cx="46" cy="48" r="26" fill="#e8ad80"/>
+    <path fill="#0e1550" d="M20 44c0-20 12-32 27-32s26 11 25 28c-16 2-30-2-38-10-2 6-7 11-14 14z"/>
+    <path fill="none" stroke="#0e1550" stroke-width="3" d="M37 48a7 7 0 1 0 14 0 7 7 0 1 0-14 0M56 48a7 7 0 1 0 14 0 7 7 0 1 0-14 0M51 48h5"/>
+    <path fill="none" stroke="#0e1550" stroke-width="3" stroke-linecap="round" d="M47 63c4 4 10 4 14 0"/>
+    <circle cx="154" cy="48" r="26" fill="#74402a"/>
+    <circle cx="154" cy="14" r="11" fill="#0e1550"/>
+    <path fill="#0e1550" d="M127 48c-2-20 10-31 27-31s29 11 27 31c-5-11-14-16-27-16s-22 5-27 16z"/>
+    <circle cx="138" cy="50" r="3" fill="#fff"/><circle cx="156" cy="50" r="3" fill="#fff"/>
+    <ellipse cx="147" cy="63" rx="6" ry="7" fill="#1d0d08"/><ellipse cx="147" cy="67" rx="4" ry="3" fill="#ff5a5f"/>
+    <path fill="#fff" d="M80 14h40a7 7 0 0 1 7 7v16a7 7 0 0 1-7 7h-3l1 10-10-10H80a7 7 0 0 1-7-7V21a7 7 0 0 1 7-7z"/>
+    <path stroke="#0e1550" stroke-width="5" stroke-linecap="round" d="M85 29h1M100 29h1M115 29h1"/>
+  </symbol>
+</svg>
+
+<script src="js/mots.js"></script>
+<script src="js/regles.js"></script>
+<script src="js/sons.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
