@@ -1,31 +1,58 @@
 "use strict";
 // Règles du jeu, sans affichage ni minuterie : l'écran signale les actions, ce fichier tient les comptes.
 //
-//   rapidité (4 passages) -> duel « Mot pour mot » -> paliers (5) -> initiales -> fin
-//   En mode « finale », la partie commence directement aux paliers.
+//   Émission : rapidité (4 passages) -> duel « Mot pour mot » -> paliers (5) -> initiales -> fin
+//   Finale   : commence directement aux paliers, avec un seul duo
+//   Mots interdits : un passage par joueur, prolongations en cas d'égalité -> fin
 //
 // Une partie et un passage sont des objets JSON simples : ils s'enregistrent et se relisent tels quels.
 var Regles = (() => {
-  const REGLAGES = {
-    rapidite: { duree: 30, mots: 5, passages: 4 },
+  // Ce qui ne dépend pas du niveau
+  const COMMUN = {
+    rapidite: { mots: 5, passages: 4 },
     duel: { cible: 4 },
-    palier: { duree: 60, tailles: [9, 8, 7, 6, 5], aTrouver: 5, indices: 3, gain: 200 },
-    initiales: { duree: 60, mots: 10 }
+    palier: { aTrouver: 5, gain: 200 },
+    initiales: { mots: 10 },
+    interdits: { mots: 25, passes: 3 }
   };
+  // Un niveau règle tout ensemble : mots, temps, erreurs permises, indices et mots interdits.
+  // « Classique » suit l'émission. Les clés (facile, melange, corse) servent aussi à choisir les mots.
+  const NIVEAUX = {
+    facile: {
+      nom: "Détente", rapidite: { duree: 45 }, palier: { duree: 75, tailles: [10, 9, 8, 7, 6], indices: 4 },
+      initiales: { duree: 75 }, interdits: { duree: 75, interdits: 3 }
+    },
+    melange: {
+      nom: "Classique", rapidite: { duree: 30 }, palier: { duree: 60, tailles: [9, 8, 7, 6, 5], indices: 3 },
+      initiales: { duree: 60 }, interdits: { duree: 60, interdits: 4 }
+    },
+    corse: {
+      nom: "Expert", rapidite: { duree: 25 }, palier: { duree: 50, tailles: [9, 8, 7, 6, 5], indices: 2 },
+      initiales: { duree: 50 }, interdits: { duree: 50, interdits: 5 }
+    }
+  };
+  function reglages(niveau) {
+    const n = NIVEAUX[niveau] || NIVEAUX.melange, complet = { nom: n.nom };
+    for (const jeu of Object.keys(COMMUN)) complet[jeu] = { ...COMMUN[jeu], ...n[jeu] };
+    return complet;
+  }
   const copie = o => JSON.parse(JSON.stringify(o));
 
   // ---------- Passage : une série de mots contre la montre ----------
   // Statuts : null (à jouer), "trouve", "perdu", "bip"
-  function creerPassage(type, mots) {
-    return { type, mots, statuts: mots.map(() => null), index: 0, montres: 1, indices: 0, fini: false, historique: [] };
+  function creerPassage(type, mots, niveau = "melange") {
+    return { type, niveau, mots, statuts: mots.map(() => null), index: 0, montres: 1, indices: 0, fini: false, historique: [] };
   }
   const motCourant = p => p.mots[p.index];
   const motsMontres = p => p.mots.slice(0, p.montres);
   function bilan(p) {
     const trouves = p.statuts.filter(s => s === "trouve").length;
-    const erreurs = p.statuts.filter(s => s === "perdu" || s === "bip").length;
+    const bips = p.statuts.filter(s => s === "bip").length;
+    const passes = p.statuts.filter(s => s === "perdu").length;
+    const erreurs = bips + passes;
+    if (p.type === "interdits") return { trouves, bips, passes, score: Math.max(0, trouves - bips), reussi: false };
     if (p.type === "palier") {
-      const { aTrouver } = REGLAGES.palier;
+      const { aTrouver } = COMMUN.palier;
       return { trouves, erreurs, aTrouver, erreursMax: p.mots.length - aTrouver, reussi: trouves >= aTrouver };
     }
     return { trouves, erreurs, aTrouver: p.mots.length, erreursMax: null, reussi: trouves === p.mots.length };
@@ -41,11 +68,12 @@ var Regles = (() => {
   function agir(p, action) {
     if (p.fini) return p;
     if (action === "temps") { p.fini = true; return p; }
-    if (action === "indice") { p.indices = Math.min(p.indices + 1, REGLAGES.palier.indices); return p; }
+    if (action === "indice") { p.indices = Math.min(p.indices + 1, reglages(p.niveau).palier.indices); return p; }
+    if (action === "passe" && p.type === "interdits" && bilan(p).passes >= COMMUN.interdits.passes) return p;
     const { statuts, index, indices } = p;
     p.historique.push({ statuts: [...statuts], index, indices });
     if (action === "trouve" || action === "bip") p.statuts[index] = action;
-    else if (action === "passe" && p.type === "palier") p.statuts[index] = "perdu";
+    else if (action === "passe" && (p.type === "palier" || p.type === "interdits")) p.statuts[index] = "perdu";
     p.indices = 0;
     const b = bilan(p), i = suivant(p);
     p.fini = i < 0 || b.reussi
@@ -59,26 +87,32 @@ var Regles = (() => {
     if (avant) { Object.assign(p, avant); p.fini = false; }
     return p;
   }
-  // Bilan contesté : bascule un mot entre trouvé et non trouvé
-  function corriger(p, i) { p.statuts[i] = p.statuts[i] === "trouve" ? "perdu" : "trouve"; return p; }
+  // Bilan contesté : bascule un mot entre trouvé et non trouvé, et bip là où il coûte un point
+  function corriger(p, i) {
+    const s = p.statuts[i];
+    p.statuts[i] = s === "trouve" ? "perdu" : s === "perdu" && p.type === "interdits" ? "bip" : "trouve";
+    return p;
+  }
 
   // ---------- Partie ----------
-  function creerPartie({ mode, joueurs, niveau = "melange" }) {
+  function creerPartie({ mode, joueurs, niveau = "melange", themes = [] }) {
     return {
-      version: 1, mode, joueurs, niveau, phase: mode === "finale" ? "palier" : "rapidite",
-      tour: 0, rapidite: [0, 0],
+      version: 1, mode, joueurs, niveau, themes, joues: [],
+      phase: { finale: "palier", interdits: "interdits" }[mode] || "rapidite",
+      tour: 0, rapidite: [0, 0], scores: joueurs.map(() => 0),
       duel: null, finaliste: mode === "finale" ? 0 : null,
       echange: false, palier: 0, paliersGagnes: 0, gains: 0, double: false
     };
   }
   function partieValide(p) {
-    return !!p && p.version === 1 && ["rapidite", "duel", "palier", "initiales", "fin"].includes(p.phase)
-      && Array.isArray(p.joueurs) && p.joueurs.length === (p.mode === "finale" ? 1 : 2)
+    return !!p && p.version === 1 && ["rapidite", "duel", "palier", "initiales", "interdits", "fin"].includes(p.phase)
+      && Array.isArray(p.joueurs) && ({ duel: [2], finale: [1], interdits: [1, 2] }[p.mode] || []).includes(p.joueurs.length)
       && p.joueurs.every(d => Array.isArray(d) && d.length === 2);
   }
   function roles(partie) {
     let duo, sens;
     if (partie.phase === "rapidite") { duo = partie.tour % 2; sens = partie.tour >> 1; }
+    else if (partie.phase === "interdits") { const n = partie.joueurs.length; duo = partie.tour % n; sens = Math.floor(partie.tour / n) % 2; }
     else if (partie.phase === "duel") { duo = partie.duel.tour; sens = partie.duel.numero % 2; }
     else { duo = partie.finaliste; sens = partie.echange ? 1 : 0; }
     const j = partie.joueurs[duo];
@@ -86,8 +120,8 @@ var Regles = (() => {
   }
   const typePassage = partie => partie.phase;
   function nombreDeMots(partie) {
-    if (partie.phase === "palier") return REGLAGES.palier.tailles[partie.palier];
-    return REGLAGES[partie.phase].mots;
+    if (partie.phase === "palier") return reglages(partie.niveau).palier.tailles[partie.palier];
+    return COMMUN[partie.phase].mots;
   }
   function echangerRoles(partie) { partie.echange = !partie.echange; }
 
@@ -96,15 +130,25 @@ var Regles = (() => {
     if (partie.phase === "rapidite") {
       partie.rapidite[partie.tour % 2] += b.trouves;
       partie.tour++;
-      if (partie.tour === REGLAGES.rapidite.passages) ouvrirDuel(partie, hasard);
+      if (partie.tour === COMMUN.rapidite.passages) ouvrirDuel(partie, hasard);
     } else if (partie.phase === "palier") {
-      if (b.reussi) { partie.paliersGagnes++; partie.palier++; partie.gains += REGLAGES.palier.gain; }
-      if (!b.reussi || partie.palier === REGLAGES.palier.tailles.length) partie.phase = partie.gains ? "initiales" : "fin";
+      if (b.reussi) { partie.paliersGagnes++; partie.palier++; partie.gains += COMMUN.palier.gain; }
+      if (!b.reussi || partie.palier === reglages(partie.niveau).palier.tailles.length) partie.phase = partie.gains ? "initiales" : "fin";
     } else if (partie.phase === "initiales") {
       if (b.reussi) { partie.gains *= 2; partie.double = true; }
       partie.phase = "fin";
-    }
+    } else if (partie.phase === "interdits") validerInterdits(partie, b.score);
     return partie;
+  }
+  // Chaque joueur fait deviner une fois ; à égalité, chaque duo rejoue un passage jusqu'à ce qu'un écart se fasse
+  function validerInterdits(partie, score) {
+    const { scores } = partie, n = partie.joueurs.length;
+    scores[partie.tour % n] += score;
+    partie.tour++;
+    const complet = partie.tour >= n * 2 && partie.tour % n === 0;
+    if (!complet || (n === 2 && scores[0] === scores[1])) return;
+    partie.finaliste = n === 2 && scores[1] > scores[0] ? 1 : 0;
+    partie.phase = "fin";
   }
 
   // Duel « Mot pour mot » : le meilleur duo de la manche 1 commence avec un point d'avance
@@ -124,7 +168,7 @@ var Regles = (() => {
     historique.push(copie(avant));
     if (action === "rate") { d.tour = 1 - d.tour; d.indices++; return partie; }
     if (action === "trouve") d.scores[d.tour]++;
-    if (d.scores[d.tour] >= REGLAGES.duel.cible) {
+    if (d.scores[d.tour] >= COMMUN.duel.cible) {
       partie.phase = "palier";
       partie.finaliste = d.tour;
       return partie;
@@ -144,16 +188,26 @@ var Regles = (() => {
     return partie;
   }
 
-  // ---------- Tirage : pas de mot déjà vu tant que la banque le permet ----------
-  function tirer(banque, n, dejaVus, hasard = Math.random) {
-    const vus = new Set(dejaVus);
-    let choix = melanger(banque.filter(m => !vus.has(m)), hasard).slice(0, n);
+  // ---------- Tirage ----------
+  // Par ordre de préférence : mots jamais vus du niveau choisi, puis vus lors d'anciennes parties, puis réserve
+  // (autre niveau des mêmes thèmes), et seulement alors un mot déjà joué dans cette partie.
+  // Rend aussi `vus`, allégé si la banque a dû être recommencée. Les mots tirés n'y sont pas encore :
+  // à l'écran d'y ajouter ceux qu'il montre.
+  function tirer({ banque, reserve = banque, n, vus = [], joues = [], hasard = Math.random }) {
+    const partie = new Set(joues), anciens = new Set(vus), choix = [];
+    const prendre = (source, exclu) => {
+      const libres = source.filter(m => !choix.includes(m) && !exclu(m));
+      choix.push(...melanger(libres, hasard).slice(0, n - choix.length));
+    };
+    prendre(banque, m => anciens.has(m) || partie.has(m));
     if (choix.length < n) {
-      const pris = new Set(choix);
-      choix = choix.concat(melanger(banque.filter(m => !pris.has(m)), hasard).slice(0, n - choix.length));
-      return { mots: choix, vus: [...choix] };
+      const recommence = new Set(banque);
+      vus = vus.filter(m => !recommence.has(m) || partie.has(m));
+      prendre(banque, m => partie.has(m));
     }
-    return { mots: choix, vus: [...dejaVus, ...choix] };
+    if (choix.length < n) prendre(reserve, m => partie.has(m));
+    if (choix.length < n) prendre(banque, () => false);
+    return { mots: choix, vus };
   }
   function melanger(liste, hasard) {
     const l = [...liste];
@@ -162,7 +216,7 @@ var Regles = (() => {
   }
 
   return {
-    REGLAGES, creerPassage, motCourant, motsMontres, bilan, agir, annuler, corriger, creerPartie, partieValide, roles,
+    COMMUN, NIVEAUX, reglages, creerPassage, motCourant, motsMontres, bilan, agir, annuler, corriger, creerPartie, partieValide, roles,
     typePassage, nombreDeMots, echangerRoles, validerPassage, jouerDuel, annulerDuel, tirer
   };
 })();

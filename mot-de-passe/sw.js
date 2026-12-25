@@ -2,7 +2,7 @@
 // Le site héberge aussi Mr Cooook : on ne supprime ici que les anciens caches de ce jeu.
 "use strict";
 const PREFIXE = "motdepasse-";
-const CACHE = PREFIXE + "v1";
+const CACHE = PREFIXE + "v2";
 const PRECACHE = ["./", "./index.html", "./styles.css", "./manifest.webmanifest", "./polices/anybody.woff2",
   "./js/mots.js", "./js/regles.js", "./js/sons.js", "./js/app.js", "./icones/icone-192.png", "./icones/icone-512.png"];
 

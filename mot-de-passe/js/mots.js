@@ -1,54 +1,1070 @@
 "use strict";
-// Banque de mots à faire deviner. Un seul mot, en minuscules, sans trait d'union.
-// Pour en ajouter : compléter une des deux listes (les tests refusent les doublons).
-var MOTS = {
-  facile: `
-abeille aéroport aiguille aimant allumette ampoule ananas ancre âne anniversaire araignée arbre argent armoire arrosoir artichaut
-ascenseur aspirateur assiette avion avocat baguette baignoire balai balançoire baleine ballon banane banque barbe bateau batterie
-bébé berger beurre bibliothèque bijou biscuit blessure boucher bouchon bougie boulanger boussole bouteille bouton brosse brouette
-bureau cadeau cadenas café caisse calendrier camion camping canapé canard carotte carreau carte casque casserole castor cerise
-chaise chameau champignon chanson chapeau chat château chaussette chaussure cheminée chemise cheval cheveu chèvre chien chocolat
-ciel cigogne cinéma cirque ciseaux citron citrouille clavier clé cloche clown coccinelle coffre coiffeur collier concombre
-confiture coq coquillage corbeau corde cornichon costume couronne courrier couteau couverture crabe cravate crayon crêpe crocodile
-croissant cuillère cuisine dauphin dentiste dentifrice dessert dinosaure diamant docteur dragon drapeau échelle éclair école
-écharpe écureuil église éléphant enveloppe épée éponge épouvantail escalier escargot étagère étoile facteur famille fantôme
-farine fauteuil fenêtre ferme feu feuille ficelle fleur flèche flûte football forêt fourchette fourmi fraise framboise frère
-frigo fromage fusée galette gant garage gâteau genou girafe glace gomme goutte grenouille grotte guitare hamac hamster hélicoptère
-hérisson hibou hiver homard hôpital horloge huître igloo infirmière jardin jongleur journal jumelles jupe kangourou lait lampe
-lapin lavabo légume lettre lion lit livre loup lune lunettes machine magicien maison maîtresse manège manteau marché mariage marteau
-masque médaille médicament melon menton miel miroir moineau montagne montre moto mouche mouchoir moulin mouette moustache moustique mouton
-mur musée musique nageoire nappe neige nid noisette nuage nuit océan oignon oiseau olive omelette oreille oreiller orage orange
-ordinateur ours pain panda panier pantalon papillon parachute parapluie parfum parking pêcheur peigne peinture pelle perroquet phare
-photo piano pieuvre pigeon pinceau pingouin piqûre pirate piscine pizza plage planète plongeur pluie poêle poireau poisson poivre
-police pomme pompier pont porte poubelle poule poupée poussette prince prison puzzle pyjama pyramide radio raisin raquette
-renard requin réveil rideau rivière robe robinet robot roi roue sable sac salade sandwich sapin savon serpent serviette ski soleil
-sorcière souris stylo sucre tablier tambour tapis tasse taxi téléphone télévision tente tigre tiroir toboggan tomate tortue tournevis
-tracteur train trésor tricot trompette trottinette tulipe vache vague valise vampire vélo vent ventilateur voiture volcan zèbre
-`.trim().split(/\s+/),
-  corse: `
-abandon absence accent acrobate addition adversaire agenda agrafe alarme album algèbre alibi alliance altitude ambassadeur ambiance
-amitié amnésie ancêtre anecdote antenne apéritif apprenti archipel architecte argument arrogance aspirine astrologue athlète aubaine
-audace automne avalanche aventure bagarre balcon bandit banquise baptême baromètre bavard bénévole biberon bohème boomerang
-brocante brouillard bulletin cachette calcul camouflage canicule caprice caricature carnaval carrefour catastrophe célébrité célibataire
-cérémonie certificat champion chantage charlatan chronomètre cicatrice climat coïncidence colère collection colocataire comète complice
-compliment concert concierge conférence confiance congé conscience conseil contrat coulisses courage courant crise critique croisière
-curiosité cyclone débat décalage décor défaite défilé dégustation délégué démission dépanneur dernier désert détective détour dette
-dictature dictée diplôme direction discours distraction divorce douane douceur durée échange écho éclipse économie égalité élection
-embouteillage embuscade empreinte énergie énigme ennui enquête équilibre équipage erreur espion esprit étiquette étincelle évasion
-examen excuse exil expérience explorateur fable facture faillite fantaisie farce fatigue festival fiançailles fidélité fièvre folklore
-fortune frisson frontière fugue galaxie gaspillage générosité gladiateur gourmandise gravité grève grimace habitude hasard héritage
-hésitation horizon humour hypnose hypothèse illusion imagination impôt incendie indice infini influence injustice insomnie instinct
-interview invention invitation ironie ivresse jalousie jeunesse justice kermesse labyrinthe légende liberté licence loterie loyer
-magnétisme malchance malentendu manie marathon marécage mascotte mélancolie mémoire mensonge météorite migraine mirage miracle mission
-moisson moquerie moutarde mystère naufrage navette négociation nostalgie nuance obéissance obstacle offrande opinion optimiste oracle
-orchestre orgueil orphelin otage oubli panique paradis paradoxe pardon paresse pari parodie patience patrimoine pèlerinage pénurie
-permission perspective pessimiste philosophe placard politesse ponctualité pourboire préjugé présage prestige preuve printemps privilège
-prophète proverbe prudence public punition quarantaine querelle question quotidien racine rançon rature récolte recette réconciliation
-record refrain refuge régime remords renaissance répétition reproche réputation retraite retard révolution ricochet rituel rivalité
-rumeur ruse sabotage sacrifice sagesse scandale secret séduction semestre sieste signature silence solitude solution sommeil soupçon
-souvenir spectacle statue stratégie superstition surprise suspense symbole sympathie talent télépathie témoin tempête tentation timidité
-tolérance tourisme tradition trahison traité transpiration tribunal tricherie triomphe turbulence vacances vagabond vaccin vacarme
-vengeance verdict vertige victoire vocation voisin voyage vulgaire zodiaque
-`.trim().split(/\s+/)
-};
+// Banque de mots, par thème et par niveau.
+// Une ligne = le mot à faire deviner, puis cinq mots interdits, du plus évident au moins évident :
+// le niveau Détente affiche les trois premiers, Classique quatre, Expert les cinq.
+// Les mots de la même famille sont toujours interdits, inutile de les écrire.
+var MOTS = (() => {
+  const THEMES = {
+    animaux: {
+      nom: "Animaux",
+      facile: `
+abeille miel ruche piquer insecte fleur
+âne têtu oreilles bourricot braire bonnet
+araignée toile pattes insecte peur plafond
+baleine mer énorme mammifère jet cétacé
+canard mare bec coin colvert laqué
+castor barrage dents queue bois rivière
+chameau bosse désert dromadaire sable soif
+chat miauler souris griffes félin moustaches
+cheval galop selle jockey crinière cavalier
+chèvre fromage lait cornes barbichette bique
+chien aboyer niche laisse os fidèle
+cigogne bébé Alsace nid bec oiseau
+coccinelle points rouge insecte pucerons chance
+cochon rose lard groin boue jambon
+coq poule matin cocorico crête ferme
+crabe pinces mer côté plage carapace
+crocodile dents Nil larmes sac reptile
+dauphin mer Flipper intelligent sauter nager
+écureuil noisette arbre roux queue panache
+éléphant trompe défenses Afrique mémoire ivoire
+escargot coquille lent bave Bourgogne cornes
+fourmi cigale travailleuse petite insecte colonie
+girafe cou long Afrique taches savane
+grenouille mare cuisses verte sauter têtard
+hamster roue cage joues rongeur graines
+hérisson piquants boule route feuilles nocturne
+hibou nuit chouette oiseau yeux hululer
+kangourou poche Australie sauter boxe bond
+lapin carotte oreilles terrier clapier Pâques
+lion crinière roi savane rugir félin
+loup meute bergerie hurler chaperon forêt
+moineau oiseau petit ville miettes piaf
+mouche voler insecte fruits agacer vinaigre
+moustique piquer sang été bouton insecte
+mouton laine berger troupeau bêler blanc
+oiseau ailes voler plumes nid bec
+ours miel grotte hiver brun peluche
+panda bambou Chine noir blanc ours
+papillon ailes chenille filet couleurs nœud
+perroquet parler répéter plumes pirate couleurs
+pigeon ville voyageur roucouler place gris
+pingouin banquise glace manchot froid costume
+poisson mer eau arêtes nageoires pêche
+poule œuf coq ferme plumes couver
+requin dents aileron mer attaquer plongeur
+renard rusé roux poulailler corbeau terrier
+serpent venin ramper écailles siffler morsure
+singe banane grimper arbre grimace Tarzan
+souris chat gruyère ordinateur clic trou
+tigre rayures félin jungle Asie griffes
+tortue carapace lente lièvre salade mer
+vache lait meuh pré traire fromage
+zèbre rayures cheval noir blanc savane
+`,
+      corse: `
+autruche sable plumes courir œuf oiseau
+belette fouine petite museau terrier fine
+blaireau terrier rasage poils idiot rayé
+bourdon abeille gros cloche rayé insecte
+caméléon couleur changer langue arbre lézard
+chenille papillon cocon ramper feuille manège
+chouette hibou nuit super effraie oiseau
+colibri petit oiseau fleur ailes rapide
+corbeau noir renard fromage oiseau anonyme
+coucou pendule oiseau bonjour nid suisse
+cygne blanc lac cou noir canard
+écrevisse pinces rouge rivière crustacé homard
+faucon rapace chasse pèlerin rapide oiseau
+flamant rose patte Camargue oiseau échassier
+gorille singe dos Afrique muscles Kong
+guêpe piquer taille jaune insecte nid
+hippocampe mer cheval cerveau petit vertical
+hirondelle printemps oiseau nid migrer noire
+homard pinces rouge crustacé luxe casserole
+hyène rire savane charogne lion Afrique
+lama cracher Pérou laine Andes Tibet
+lézard mur soleil queue reptile vert
+libellule étang ailes insecte bleue hélicoptère
+lièvre tortue courir lapin oreilles civet
+loutre rivière fourrure poisson nager moustaches
+marmotte dormir montagne siffler chocolat hiberner
+méduse mer piquer plage gélatine mythologie
+ornithorynque bec castor Australie bizarre œufs
+otarie phoque ballon cirque nager nageoires
+paon roue plumes fier queue bleu
+paresseux lent arbre dormir péché travail
+pélican bec poche poisson oiseau gorge
+phoque banquise bébé fourrure otarie glace
+pieuvre tentacules huit encre mer poulpe
+puce chien petite saut marché démanger
+rhinocéros corne Afrique gros savane charger
+sangsue aspirer coller eau médecine ver
+sanglier forêt Obélix chasse cochon défenses
+sauterelle bond verte insecte herbe criquet
+scorpion venin queue désert pince astrologie
+taupe jardin aveugle trou espion galerie
+truite rivière poisson pêche saumon amandes
+vautour charogne rapace mort désert tourner
+`
+    },
+    table: {
+      nom: "À table",
+      facile: `
+ananas fruit jaune pizza tropical tranche
+artichaut cœur feuilles vinaigrette légume breton
+baguette pain magique boulanger croûte chinois
+banane jaune singe fruit peau régime
+beurre tartine lait pain plaquette tendre
+biscuit goûter sec chocolat paquet gâteau
+bonbon sucre dentiste couleur sachet acidulé
+café noir tasse matin machine expresso
+carotte orange lapin légume râpée bonhomme
+cerise rouge noyau fruit gâteau clafoutis
+champignon forêt pied omelette cueillir vénéneux
+chips apéritif pomme salé paquet croustillant
+chocolat cacao noir tablette Pâques noisette
+citron jaune acide jus pressé fruit
+concombre vert salade légume rondelle masque
+confiture pot fraise tartine fruits sucre
+cornichon bocal raclette vinaigre vert pâté
+crêpe Bretagne pâte sauter chandeleur sucre
+croissant matin beurre boulanger lune viennoiserie
+dessert fin sucré gâteau repas glace
+fourchette couteau piquer couvert dents assiette
+fraise rouge fruit chantilly printemps dentiste
+framboise fruit rouge petit rose tarte
+frites Belgique huile ketchup pomme steak
+fromage lait camembert raclette souris trou
+galette rois fève couronne janvier bretonne
+gâteau anniversaire bougies sucre four dessert
+glace cornet boule froid été miroir
+haricot vert légume fil blanc magique
+jambon cochon beurre tranche rose sandwich
+lait vache blanc boire bouteille biberon
+melon fruit été orange jambon chapeau
+miel abeille pot sucré doré ours
+moutarde Dijon nez piquer jaune pot
+œuf poule coque jaune omelette Pâques
+oignon pleurer soupe couches légume éplucher
+olive huile noyau verte Provence apéritif
+omelette œufs poêle casser baveuse battre
+orange jus fruit couleur quartier agrume
+pain boulanger mie croûte tartine baguette
+pâtes Italie sauce bolognaise eau spaghetti
+pizza Italie four mozzarella tomate pâte
+poire fruit chocolat ampoule belle verte
+poireau légume vert soupe vinaigrette blanc
+poivre sel moulin épice noir éternuer
+pomme fruit arbre tarte Newton croquer
+raclette fromage hiver charcuterie fondre Savoie
+raisin vigne grappe vin fruit sec
+riz Chine blanc grain baguettes sushi
+salade verte feuilles vinaigrette laitue essorer
+sandwich pain jambon midi tranches beurre
+saucisson sec tranche apéritif cochon âne
+soupe bol cuillère chaude légumes hiver
+sucre blanc morceau café doux dent
+tomate rouge fruit sauce ketchup légume
+yaourt pot lait nature cuillère dessert
+`,
+      corse: `
+apéritif verre cacahuètes avant pastis olives
+avocat vert noyau crevette guacamole tribunal
+banquet fête table Astérix invités mariage
+barbecue grill été saucisses charbon braises
+bouillon cube eau chaud bulles poule
+brochette pique barbecue viande morceaux bois
+buffet froid servir volonté meuble assiette
+caramel beurre salé collant sucre mou
+cassoulet haricots Toulouse saucisse canard conserve
+choucroute Alsace saucisse bière vapeur allemande
+cocktail verre bar alcool paille ombrelle
+compote pomme gourde enfant fruits dessert
+cuisson four viande temps saignante feu
+daube viande mijoter vin bœuf Provence
+dégustation vin goûter verre palais fromage
+digestif fin repas alcool cognac verre
+entonnoir liquide bouteille verser cône fou
+épice curry piment marché Inde goût
+escalope milanaise viande dinde crème panée
+faim manger estomac ventre loup dîner
+farine blé moulin poudre blanche crêpe
+fondue fromage pain Savoie suisse pique
+gaspillage jeter poubelle restes nourriture perte
+gastronomie restaurant chef étoiles luxe cuisine
+gourmandise péché sucre bonbon manger envie
+gratin dauphinois four fromage doré croûte
+huître perle coquille mer Noël citron
+ketchup rouge tomate frites sauce hamburger
+levure pâte gonfler pain sachet gâteau
+marinade viande huile tremper barbecue citron
+mayonnaise œuf huile monter jaune sauce
+nappe table tissu carreaux tache couvrir
+noisette écureuil pâte casser chocolat coque
+paella Espagne riz fruits safran moules
+papillote Noël four aluminium chocolat poisson
+pourboire serveur restaurant pièces merci service
+ratatouille légumes rat Provence courgette aubergine
+recette livre ingrédients étapes suivre gâteau
+régime maigrir poids balance kilos salade
+rillettes porc pot tartiner Mans pain
+sommelier vin cave restaurant conseiller bouteille
+soufflé gonfler four retomber œufs fromage
+truffe chien chocolat noir chercher champignon
+vendanges raisin vigne automne récolte vin
+vinaigre huile salade acide balsamique vin
+`
+    },
+    maison: {
+      nom: "Maison",
+      facile: `
+aiguille fil coudre pointue foin piquer
+ampoule lumière pied électrique lampe visser
+armoire vêtements ranger porte bois meuble
+aspirateur poussière ménage bruit sac tapis
+assiette manger plate creuse couvert vaisselle
+baignoire eau bain mousse canard laver
+balai sorcière poussière ménage manche brosse
+balançoire jardin corde pousser enfant haut
+bibliothèque livres lire étagères silence emprunter
+bougie cire flamme mèche anniversaire souffler
+bouchon bouteille liège route tire vin
+bouteille vin verre eau liège goulot
+brosse dents cheveux poils peindre frotter
+cadenas clé fermer vélo code serrure
+canapé salon télévision assis coussin convertible
+casserole cuisine eau manche bouillir queue
+chaise assis pieds table dossier musicale
+chaussette pied trou paire froid archiduchesse
+chaussure pied lacets pointure talon semelle
+chemise cravate boutons repasser col manches
+cheminée feu Noël fumée bois toit
+ciseaux couper papier pierre feuille lames
+clé porte serrure ouvrir trousseau sol
+coussin canapé plume oreiller mou tête
+couteau lame couper fourchette pain suisse
+couverture lit chaud livre laine froid
+cuillère soupe café petite couvert manger
+douche eau savon laver rideau froide
+échelle monter barreaux pompier toit chat
+éponge vaisselle laver eau absorber Bob
+escalier marches monter rampe étage descendre
+étagère livres planche mur ranger suédoise
+fauteuil assis accoudoirs roulant théâtre salon
+fenêtre vitre rideau ouvrir voir carreau
+frigo froid lait cuisine magnet congélateur
+gomme crayon effacer trousse élastique mâcher
+jardin fleurs tondre potager nain arroser
+lampe lumière table Aladin ampoule allumer
+lavabo eau robinet mains bouché siphon
+lit dormir drap nuit chambre matelas
+lunettes yeux voir verres soleil nez
+marteau clou taper outil faucille enclume
+miroir reflet verre beau sorcière briser
+montre heure poignet temps aiguilles bracelet
+mouchoir nez rhume pleurer papier poche
+oreiller tête lit dormir plumes bataille
+parapluie pluie ouvrir eau baleine Cherbourg
+peigne cheveux dents coiffer poux démêler
+pinceau peinture poils tableau colle toile
+plafond haut lampe mur blanc araignée
+porte poignée ouvrir clé sonner claquer
+poubelle ordures jeter sac tri déchets
+pyjama dormir nuit rayures enfiler lit
+réveil matin sonner heure dormir bouton
+rideau fenêtre théâtre tissu tirer douche
+robinet eau fuite couler lavabo chaude
+savon laver mains mousse Marseille glisser
+serviette bain table sécher papier hygiénique
+table manger pieds nappe chaise multiplication
+tapis sol volant persan rouge souris
+téléphone appeler portable sonner numéro allô
+télévision écran regarder chaîne programme journal
+tiroir ranger commode poignée caisse couverts
+`,
+      corse: `
+agrafe papier bureau attacher métal plaie
+aimant attirer frigo fer pôle métal
+allumette feu gratter boîte bois fumer
+antenne toit télévision radio insecte parabole
+berceau bébé dormir lit bascule chanson
+bricolage marteau outils perceuse dimanche réparer
+brocante vieux vendre puces objets grenier
+brouette roue jardin pousser terre poignées
+cachette trouver secret enfant trésor placard
+cadre photo mur tableau vélo bois
+calendrier jours mois pompiers date avent
+carafe eau verre table vin bouchon
+cave vin sombre humide bouteilles maison
+chantier travaux casque grue maison bruit
+charnière porte métal tourner grincer timbre
+cintre vêtement armoire crochet pressing épaules
+commode tiroirs meuble ranger chambre pratique
+déménagement cartons camion maison changer canapé
+édredon plumes lit chaud couette gonflé
+élastique tirer cheveux caoutchouc étirer sauter
+étiquette prix nom coller vêtement pot
+grenier poussière toit vieux malle souris
+grille fer jardin mots barreaux pain
+interrupteur lumière mur bouton allumer éteindre
+loyer payer mois appartement propriétaire locataire
+ménage propre aspirateur balai poussière scène
+moquette sol poils salon tapis aspirateur
+paillasson porte essuyer pieds entrée bienvenue
+perceuse trou mur mèche bricolage bruit
+placard ranger porte vêtements squelette balais
+plumeau poussière épousseter ménage bibelot manche
+prise électricité courant mur brancher doigts
+rangement ordre armoire boîte chambre désordre
+serrure clé porte trou verrou forcer
+sonnette porte vélo entrée bouton facteur
+store fenêtre baisser soleil lamelles banne
+tabouret bar assis pieds vache dossier
+terrasse soleil café dehors dalles parasol
+tringle rideau barre fenêtre anneaux suspendre
+tuile toit maison gâteau orange malheur
+vaisselle laver assiette évier éponge sale
+ventilateur air chaud pales été tourner
+verrou porte fermer clé sécurité tirer
+vitre verre casser transparent voiture fenêtre
+voisin côté bruit mur palier sel
+volet fenêtre bois fermer nuit battant
+`
+    },
+    nature: {
+      nom: "Nature",
+      facile: `
+arbre feuilles tronc branches racine forêt
+automne feuilles saison octobre rentrée champignons
+boue terre eau sale bottes cochon
+bouquet fleurs vase offrir mariée roses
+caillou pierre petit chaussure Poucet genou
+campagne ville champs vaches calme électorale
+cascade eau tomber chute montagne acteur
+ciel bleu nuages haut étoiles septième
+colline haut butte petite montagne verte
+désert sable chaud oasis Sahara soif
+eau boire robinet mer verre liquide
+éclair orage foudre lumière tonnerre café
+été chaud vacances soleil juillet saison
+étoile ciel nuit filante briller berger
+feu flamme chaud brûler pompier rouge
+feuille arbre automne papier verte morte
+fleur rose pétales parfum vase bouquet
+forêt arbres bois promenade chaperon champignons
+glaçon froid eau verre cube congélateur
+grotte sombre ours préhistoire Lascaux caverne
+herbe verte tondre pelouse pousser vache
+hiver froid neige saison manteau décembre
+île mer Robinson entouré plage déserte
+lac eau Annecy cygne Loch plat
+lune nuit croissant fusée pleine Armstrong
+mer bleue sel vagues plage poissons
+montagne ski neige haut sommet grimper
+muguet mai clochettes blanc premier brin
+neige blanc froid hiver flocon ski
+nuage ciel pluie blanc gris coton
+nuit jour noir dormir lune étoiles
+océan mer Atlantique immense vague bleu
+orage éclair tonnerre pluie foudre ciel
+plage sable mer serviette été vacances
+planète Terre Mars espace système ronde
+pluie eau parapluie tomber goutte nuage
+printemps fleurs saison mars hirondelle avril
+racine arbre terre sous dent carrée
+rivière eau couler poisson pont fleuve
+rocher dur escalader pierre mer Sisyphe
+rose fleur épines rouge parfum couleur
+sable plage château désert grain mer
+sapin Noël boules épines guirlande arbre
+soleil chaud jaune briller été lunettes
+source eau montagne début rivière minérale
+tempête vent mer bateau arbres crâne
+terre planète sol ronde marron jardin
+tournesol jaune fleur huile graines Vincent
+tulipe fleur Hollande vase bulbe printemps
+vague mer surfer eau écume océan
+vallée montagne creux rivière entre basse
+vent souffler air voile moulin cheveux
+volcan lave éruption Auvergne cratère feu
+`,
+      corse: `
+altitude hauteur avion montagne mètres oxygène
+archipel îles groupe mer Grèce plusieurs
+aube matin soleil lever jour tôt
+aurore boréale matin nord soleil ciel
+avalanche neige montagne ski ensevelir descendre
+averse pluie courte mars parapluie soudaine
+banquise glace ours pôle blanc fondre
+brise vent légère mer douce marine
+brouillard voir gris phares épais matin
+brume mer matin vapeur Écosse voile
+buée vitre souffle chaud lunettes miroir
+cactus piquants désert plante vert eau
+canicule chaud été thermomètre ventilateur août
+climat réchauffement temps planète météo chaud
+comète étoile queue ciel passage glace
+coquillage plage mer oreille ramasser vide
+corail mer rouge récif barrière plongée
+cratère volcan trou lune lave météorite
+crépuscule soir soleil coucher nuit dieux
+cyclone vent tropical tourner œil détruire
+éclipse soleil lune cacher lunettes noir
+engrais plantes pousser agriculteur fumier sol
+épouvantail champ oiseaux paille chapeau peur
+étang eau grenouille canards pêche nénuphar
+falaise mer haut Étretat vertige tomber
+fougère forêt plante verte ombre feuilles
+galaxie étoiles espace voie lactée univers
+geyser eau jaillir Islande chaud vapeur
+givre froid matin blanc vitre gratter
+gravité Newton tomber pomme espace poids
+grêle glace tomber orage toit grosse
+horizon mer ligne loin coucher regarder
+lagon bleu eau tropical corail turquoise
+lierre mur grimper plante vert feuille
+marécage boue eau crocodile Shrek moustiques
+marée basse haute lune mer coefficient
+météorite ciel dinosaure tomber espace cratère
+minuit douze heure nuit Cendrillon coups
+mirage désert eau illusion avion oasis
+moisson blé été champ batteuse récolte
+mousse verte bière rasage chocolat bulles
+oasis désert eau palmier chameau jus
+pollen fleur abeille allergie printemps éternuer
+récolte champ fruits agriculteur semer ramasser
+rosée matin herbe gouttes humide eau
+séisme trembler terre échelle Richter secousse
+stalactite grotte tomber goutte pointue plafond
+tornade vent tourner détruire Amérique spirale
+torrent montagne eau rapide couler larmes
+tropiques chaud cocotier équateur île cancer
+`
+    },
+    voyage: {
+      nom: "Ville et voyage",
+      facile: `
+aéroport avion bagages décoller douane piste
+ambulance sirène hôpital blessé urgence blanche
+ascenseur monter étage bouton cabine escalier
+autoroute voiture péage vite aire kilomètres
+avion voler pilote ailes ciel aéroport
+banque argent compte carte braquage billets
+barque eau rames petite pêche lac
+bateau mer voile eau capitaine port
+boulangerie pain baguette croissant acheter artisan
+boussole nord aiguille direction perdu aimant
+bus arrêt ticket chauffeur rouge transport
+camion route gros livrer chauffeur remorque
+camping tente vacances été caravane douche
+caravane vacances tirer camping voiture désert
+carte route plan bleue jouer postale
+casque moto tête protéger chantier musique
+château roi sable princesse tour Loire
+cinéma film écran salle place acteur
+église clocher messe prier curé mariage
+fusée espace lune décoller Ariane astronaute
+garage voiture mécanicien réparer ranger porte
+gare train quai voyageurs billet correspondance
+hélicoptère voler pales air secours pilote
+hôtel chambre dormir étoiles réception vacances
+immeuble étages appartements haut ville habitants
+jumelles voir loin yeux sœurs oiseaux
+magasin acheter vendeur vitrine caisse boutique
+marché légumes étal acheter samedi poissonnier
+métro Paris rame souterrain station ticket
+moto roues casque vitesse deux bruit
+musée tableaux art Louvre visiter sculptures
+parking voiture garer place ticket souterrain
+passeport voyage frontière photo identité douane
+péage autoroute payer barrière ticket voiture
+phare mer lumière bateau gardien voiture
+pharmacie médicaments croix verte ordonnance malade
+pont rivière traverser Avignon dessus suspendu
+port bateau mer quai pêcheurs Marseille
+restaurant manger serveur menu addition table
+route voiture conduire goudron virage kilomètres
+rue trottoir ville maison adresse passer
+statue pierre liberté musée immobile sculpter
+supermarché caddie courses rayons caisse acheter
+taxi voiture chauffeur payer course jaune
+tente camping dormir piquets toile igloo
+tour Eiffel haute Pise échecs manège
+tracteur champ agriculteur roues ferme labourer
+train gare rails wagon quai locomotive
+trottinette roues électrique guidon pousser enfant
+tunnel sombre train montagne Manche creuser
+vacances été plage repos partir congé
+valise voyage vêtements roulettes bagage fermer
+vélo pédaler roues guidon selle Tour
+village petit campagne maisons maire église
+ville rue immeubles habitants Paris maire
+voiture roues conduire volant route garage
+voyage partir valise avion noces pays
+`,
+      corse: `
+ambassade pays étranger drapeau visa consul
+auberge dormir jeunesse espagnole voyageurs manger
+autostop pouce route voiture gratuit inconnu
+bagage valise soute main perdu aéroport
+banlieue ville périphérie train cité Paris
+capitale Paris pays ville lettre peine
+carrefour route croisement feu giratoire supermarché
+carrosse citrouille chevaux roi Cendrillon doré
+cimetière mort tombes fleurs croix Toussaint
+croisière bateau mer paquebot cabine escale
+décalage horaire avion heure fatigue fuseau
+dépanneur voiture panne remorquer garage camion
+destination voyage arriver billet lieu but
+détour chemin long route éviter déviation
+douane frontière contrôle valise déclarer aéroport
+embouteillage voitures bouchon klaxon heure route
+escale avion arrêt attendre vol correspondance
+excursion sortie journée groupe visite guide
+expédition pôle équipe colis Everest aventure
+explorateur découvrir jungle aventure carte Colomb
+fontaine eau place Trevi pièce jet
+frontière pays passer douane limite mur
+fuseau horaire heure planète laine jambe
+globe terrestre planète rond carte tourner
+guide touriste visite groupe Michelin montagne
+hangar avion grand ranger tôle bâtiment
+itinéraire route plan chemin trajet étapes
+kiosque journaux musique place magazines vendre
+monument historique visiter Eiffel grand mort
+moulin vent farine Quichotte ailes rouge
+naufrage bateau couler Titanic île mer
+navette spatiale aéroport bus aller tisser
+paquebot croisière mer énorme Titanic bateau
+passager avion clandestin billet siège voiture
+passerelle bateau piétons pont monter traverser
+pèlerinage marcher Lourdes Compostelle religieux chemin
+périphérique Paris tour bouchon voitures boulevard
+quai train port attendre gare bateau
+randonnée marcher sac montagne chaussures sentier
+souterrain sous tunnel métro parking caché
+souvenir mémoire vacances boutique cadeau rappeler
+téléphérique montagne câble cabine ski monter
+touriste appareil vacances photo visiter étranger
+traversée mer bateau Manche désert nage
+trottoir rue marcher piétons bord crotte
+vestiaire manteau sport déposer casier changer
+visa passeport pays tampon autorisation carte
+vitrine magasin regarder Noël verre mannequin
+voilier bateau vent mer mât skipper
+`
+    },
+    contes: {
+      nom: "Contes et spectacles",
+      facile: `
+acteur film cinéma jouer rôle théâtre
+anniversaire gâteau bougies âge cadeau souhaiter
+bal danser robe prince masqué Cendrillon
+batterie tambour musique baguettes téléphone taper
+carnaval déguisement Venise confettis Rio masque
+chanson paroles musique refrain air micro
+chanteur micro voix scène concert musique
+cirque clown chapiteau acrobate piste animaux
+clown nez rouge cirque rire maquillage
+concert musique scène billets foule groupe
+costume cravate déguisement veste mariage théâtre
+couronne roi tête reine fève or
+danse pas musique salle ballet tango
+déguisement carnaval costume masque Halloween enfiler
+dessin crayon papier animé feuille couleurs
+diamant bague pierre brillant cher éternel
+dragon feu ailes chevalier écailles Chine
+épée chevalier lame combat fourreau duel
+fantôme drap blanc château hanter mort
+fée baguette ailes marraine Clochette magie
+fête danser musique amis gâteau inviter
+film cinéma écran acteur regarder tourner
+flûte traversière souffler bec musique enchantée
+géant grand haricot petit ogre énorme
+guitare cordes musique électrique gratter feu
+jongleur balles cirque lancer attraper quilles
+licorne corne cheval blanc magique rose
+lutin vert petit bonnet Noël farceur
+magicien lapin chapeau tour baguette cartes
+manège tourner enfants chevaux foire ticket
+marionnette ficelles Guignol bois main théâtre
+masque visage cacher carnaval Zorro plongée
+monstre peur affreux lit Frankenstein placard
+musique notes écouter instrument chanson son
+orchestre chef musiciens violon baguette fosse
+piano touches noires blanches queue musique
+pirate bateau trésor perroquet jambe crochet
+poupée jouet russe fille cheveux chiffon
+prince charmant roi cheval crapaud couronne
+puzzle pièces assembler image boîte mille
+radio écouter musique station ondes voiture
+reine roi abeille couronne Angleterre échecs
+robot machine métal cuisine programmer futur
+roi couronne trône reine château galette
+sirène mer queue poisson police chant
+sorcière balai chaudron nez chat potion
+tableau peintre noir musée cadre Joconde
+tambour baguettes taper musique roulement machine
+théâtre scène rideau pièce acteurs coups
+trésor pirate coffre île carte or
+trompette souffler musique cuivre jazz éléphant
+vampire sang dents ail Dracula cercueil
+violon archet cordes musique orchestre toit
+zombie mort vivant lent cerveau marcher
+`,
+      corse: `
+acrobate cirque équilibre trapèze saut fil
+affiche mur film concert coller publicité
+amulette porter chance collier magie protéger
+armure chevalier métal lourd protéger épée
+autographe signature célèbre fan photo stylo
+ballet danse opéra tutu lac pointes
+caméra filmer action cinéma surveillance cachée
+cape Superman Zorro dos invisible épée
+caricature dessin exagérer nez presse visage
+casting acteur rôle audition choisir film
+célébrité star connu paparazzi tapis photo
+chevalier armure monture épée table tournoi
+chorégraphie danse pas mouvements apprendre spectacle
+comédie rire film pièce musicale tragédie
+conte fées histoire enfants fois Perrault
+coulisses théâtre derrière scène artistes rideau
+décor théâtre film fond scène carton
+entracte pause théâtre milieu glace spectacle
+exposition musée tableaux visiter art photos
+festival Cannes musique film été Avignon
+feuilleton télévision épisode suite amour série
+génie lampe vœux Aladin bouteille intelligent
+gladiateur arène Rome combat lion César
+grimoire sorts livre magie sorcière vieux
+labyrinthe sortie perdre Minotaure murs Ariane
+légende histoire urbaine Arthur vraie mythe
+malédiction sort momie sorcière jeter pharaon
+mélodie air musique notes chanson fredonner
+mime silence visage blanc gestes Marceau
+momie bandelettes Égypte pyramide mort tombeau
+mystère secret résoudre étrange enquête chambre
+ogre manger enfants géant Poucet bottes
+opéra chanter Garnier voix Carmen italien
+oracle avenir Delphes prédire Grèce prophète
+ovation applaudir debout public bravo salle
+parodie imiter film rire moquer copie
+potion magique druide boire chaudron Panoramix
+prophète Dieu avenir annoncer Moïse religion
+pyramide Égypte pharaon Louvre triangle momie
+refrain chanson répéter couplet paroles air
+rituel cérémonie habitude sacré magie répéter
+sculpture statue pierre marbre Rodin artiste
+sortilège magie sorcière formule potion jeter
+spectacle scène public théâtre applaudir billet
+suspense film peur Hitchcock attendre fin
+trapèze cirque voler acrobate filet balancer
+trône roi assis couronne fer siège
+ventriloque marionnette parler bouche voix peluche
+vitrail église verre couleur cathédrale lumière
+zodiaque signe astrologie bélier horoscope ciel
+`
+    },
+    corps: {
+      nom: "Corps et sport",
+      facile: `
+ballon rond jouer gonfler football air
+barbe menton raser poils moustache Noël
+basket ballon panier dribbler grand orange
+bouche lèvres dents parler embrasser manger
+boxe gants ring combat poings rounds
+bras main coude muscle porter épaule
+cerveau tête penser intelligent neurones crâne
+cheveu tête coiffeur long blond peigne
+cœur battre amour rouge poitrine organe
+coiffeur cheveux ciseaux couper salon shampoing
+cou tête girafe écharpe collier gorge
+coude bras plier articulation pâtes table
+course vitesse départ ligne marathon chrono
+dent mordre bouche carie souris blanche
+dos sac colonne mal ventre derrière
+doigt main ongle bague montrer pouce
+épaule bras veste porter articulation pleurer
+équitation cheval selle galop manège bombe
+escrime épée masque duel touché fleuret
+fièvre chaud température thermomètre malade front
+football ballon but pied équipe stade
+genou jambe plier articulation tomber caillou
+golf trou balle club vert swing
+gymnastique poutre tapis souplesse barres roue
+infirmière hôpital piqûre blouse soins malade
+jambe pied genou marcher cuisse bois
+judo kimono ceinture tatami Japon combat
+langue bouche tirer goût parler étrangère
+maillot bain équipe plage jaune piscine
+main doigts gauche bague paume serrer
+médaille or sport podium gagner cou
+médecin malade ordonnance ausculter cabinet hôpital
+moustache poils lèvre nez barbe chat
+muscle bras sport haltères fort biceps
+natation nager piscine crawl eau bassin
+nez odeur sentir visage clown Cyrano
+œil voir paupière visage cils lunettes
+ongle doigt vernis couper ronger manucure
+oreille entendre son boucle tête Mickey
+patinage glace artistique lames tourner couple
+peau corps bronzer doux crème grain
+pied chaussure orteil marcher jambe chaussette
+piqûre seringue vaccin moustique bras infirmière
+piscine nager eau maillot chlore plonger
+pouce doigt main lever sucer gros
+rhume nez mouchoir froid éternuer malade
+rugby ballon ovale essai mêlée plaquage
+sang rouge veine vampire blessure don
+ski neige montagne bâtons piste hiver
+surf vague planche mer équilibre combinaison
+tennis raquette balle filet court service
+toux gorge rhume sirop malade bruit
+trampoline sauter rebondir haut toile jardin
+ventre nombril estomac manger gros bébé
+visage tête nez yeux bouche crème
+`,
+      corse: `
+arbitre sifflet match carton rouge faute
+articulation genou coude plier os corps
+aspirine mal tête comprimé eau effervescent
+athlète sport courir musclé stade olympique
+bâillement fatigue bouche ennui contagieux sommeil
+biceps muscle bras haltères gonfler fort
+bronzage soleil peau plage crème marron
+cascadeur film saut danger doubler voiture
+champion gagner sport monde titre médaille
+cheville pied tordre foulure jambe os
+chronomètre temps course secondes mesurer sport
+cicatrice blessure trace peau Harry opération
+courbature muscle sport lendemain douleur bouger
+crampe muscle nager douleur mollet jambe
+défaite perdre match Waterloo victoire équipe
+démangeaison gratter bouton moustique peau poil
+dopage sport tricher produit vélo analyse
+endurance courir longtemps sport résister marathon
+entorse cheville tordre pied béquilles gonfler
+équilibre tenir tomber fil funambule pied
+équipe joueurs ensemble maillot sport groupe
+éternuement nez souhaits poivre rhume bruit
+fatigue dormir épuisé sommeil bâiller repos
+fossette joue sourire creux visage menton
+frisson froid peur poils trembler dos
+grimace visage singe langue tirer moche
+handicap fauteuil roulant golf paralympique invalide
+hoquet peur boire bruit respiration sursaut
+insomnie dormir nuit moutons lit réveillé
+ivresse alcool boire vin tituber altitude
+marathon courir kilomètres long Athènes quarante
+massage dos huile mains détendre kiné
+migraine tête mal aspirine lumière crâne
+mollet jambe muscle derrière œuf cuisse
+myope lunettes loin voir taupe flou
+ordonnance médecin pharmacie médicaments papier prescrire
+pansement plaie coller sparadrap bobo protéger
+parachute sauter avion toile ciel tomber
+plâtre jambe cassée mur signer blanc
+podium trois marches médaille premier défilé
+poumon respirer air fumer cage deux
+prothèse remplacer jambe dentaire artificielle hanche
+relais course bâton témoin passer équipe
+ride visage vieillir front crème botox
+ronflement dormir bruit nuit nez conjoint
+sauna chaud vapeur Finlande transpirer bois
+sieste dormir midi repos hamac courte
+somnambule dormir marcher nuit réveiller bras
+souplesse écart gymnastique étirer yoga plier
+squelette os Halloween corps crâne placard
+tatouage peau encre aiguille dessin bras
+transpiration chaud sport eau déodorant aisselles
+vaccin piqûre maladie protéger Pasteur seringue
+vertige hauteur tête tomber tourner peur
+victoire gagner podium match défaite Samothrace
+yoga position respirer tapis zen lotus
+`
+    },
+    travail: {
+      nom: "École et travail",
+      facile: `
+argent billets pièces banque payer riche
+boucher viande couteau tablier steak magasin
+boulanger pain four farine nuit pétrin
+bureau travail chaise ordinateur ministre tiroir
+cahier écrire lignes école spirales page
+calculatrice maths chiffres touches additionner compter
+cantine manger école plateau midi dames
+cartable dos école livres lourd rentrée
+chef patron cuisine toque diriger orchestre
+classe élèves école tableau prof première
+cloche église sonner Pâques école son
+colle tube papier bâton ensemble retenue
+cravate costume cou nœud bureau homme
+crayon papier mine écrire tailler gomme
+cuisinier toque restaurant plat chef four
+devoirs maison école faire soir maître
+dictionnaire mots définition Larousse chercher livre
+directeur école chef bureau entreprise patron
+école maître élève cartable récréation apprendre
+élève école classe apprendre professeur maître
+encre stylo noire écrire tache pieuvre
+enveloppe lettre timbre courrier adresse coller
+facteur lettre vélo courrier boîte jaune
+fermier vache champ tracteur poules campagne
+fleuriste roses bouquet vendre magasin vase
+jardinier fleurs pelouse arroser râteau plantes
+journal lire nouvelles papier télévision intime
+juge tribunal marteau procès robe coupable
+lecture livre lire yeux page histoire
+lettre alphabet enveloppe timbre écrire facteur
+livre lire pages auteur roman bibliothèque
+machine laver café coudre usine écrire
+maîtresse école classe élèves tableau institutrice
+mathématiques chiffres calcul équation école nombres
+mécanicien voiture garage moteur réparer huile
+métier travail exercer plombier profession emploi
+mot lettre phrase parler dictionnaire passe
+ordinateur écran clavier souris internet portable
+papier écrire feuille blanc arbre toilettes
+pêcheur poisson canne bateau filet ligne
+photographe appareil image mariage flash objectif
+plombier eau fuite tuyau lavabo Mario
+poème vers rime strophe réciter Prévert
+policier voleur uniforme menottes arrêter gendarme
+pompier feu camion rouge sirène échelle
+professeur élèves école cours maths enseigner
+récréation école cour jouer cloche pause
+règle mesurer centimètres trait jeu école
+serveur restaurant plateau café internet commande
+stylo écrire encre bille bleu bouchon
+travail bureau salaire patron chômage lundi
+trousse crayons école stylos zip toilette
+usine ouvriers fumée fabriquer machines cheminée
+vendeur magasin client conseiller caisse acheter
+vétérinaire animaux soigner chien clinique piqûre
+`,
+      corse: `
+absence école manquer mot présent malade
+actionnaire bourse entreprise argent dividende parts
+agenda dates noter devoirs carnet planning
+algèbre maths équation inconnue lettres calcul
+alphabet lettres majuscule apprendre voyelle ordre
+apprenti sorcier patron métier former jeune
+architecte plans maison bâtiment dessiner immeuble
+assurance voiture accident payer contrat vie
+augmentation salaire patron demander prix plus
+brouillon propre essai écrire copie raturer
+bulletin notes école trimestre vote parents
+candidat élection emploi poste jeu voter
+carrière métier pierre réussir travail longue
+collègue travail bureau café ensemble équipe
+comptable chiffres impôts argent bilan entreprise
+conférence salle micro presse parler orateur
+congé vacances travail repos maternité payé
+contrat signer papier travail mariage clause
+dictée fautes orthographe Pivot école écouter
+diplôme bac études école obtenir cadre
+discipline école règles sport punir matière
+discours parler public ministre micro long
+économie argent banque pays crise tirelire
+embauche travail contrat salaire recruter poste
+entretien question ménage recruteur poste cravate
+examen école réviser bac stress médecin
+facture payer électricité montant argent client
+faillite entreprise argent dettes fermer ruine
+formation apprendre métier stage cours continue
+grève travail manifestation syndicat train arrêter
+horaire heure train travail planning tableau
+impôts argent payer déclaration État mai
+interview journaliste questions micro répondre célébrité
+notaire maison signer héritage acte argent
+orthographe fautes dictée écrire mots correcteur
+philosophe Socrate penser sagesse bac idées
+ponctualité heure retard montre train arriver
+promotion soldes grade prix supermarché avancement
+punition école lignes coin bêtise privé
+question réponse demander point poser quiz
+retard heure train attendre montre excuse
+retraite vieux travail âge soixante repos
+réunion bureau collègues salle ordre île
+salaire argent mois travail paye fiche
+secrétaire bureau téléphone meuble courrier agenda
+semestre six mois moitié année école
+signature nom contrat stylo bas papier
+stagiaire café apprendre entreprise jeune photocopie
+statistiques chiffres pourcentage sondage maths courbe
+syndicat grève défendre ouvriers manifestation patron
+télétravail maison ordinateur bureau visio pyjama
+traducteur langue anglais interprète mots livre
+vocation passion métier appel prêtre destin
+`
+    },
+    emotions: {
+      nom: "Émotions et société",
+      facile: `
+ami copain proche meilleur imaginaire confiance
+amour cœur Valentin embrasser couple aimer
+bébé couche pleurer naître biberon petit
+bêtise enfant punir Cambrai faire sottise
+bisou joue embrasser lèvres câlin bouche
+bonheur joie heureux sourire malheur porte
+cadeau Noël offrir surprise paquet papier
+câlin bras serrer doudou tendresse bisou
+calme tranquille silence tempête zen repos
+chance trèfle loterie fer porter bonheur
+colère rouge crier énervé fâché péché
+copain ami école jouer bande pote
+courage peur brave lion héros affronter
+cri bruit fort bouche peur Munch
+danger attention risque panneau mort rouge
+enfant petit parents jouer école grandir
+espion secret agent Bond jumelles infiltrer
+famille parents enfants cousins repas nombreuse
+fille garçon sœur petite femme robe
+frère sœur famille jumeau grand parents
+garçon fille café petit homme serveur
+gentil aimable méchant bon doux gâteaux
+guerre paix soldat armée arme mondiale
+héros sauver cape courage film super
+jeu jouer règles cartes gagner société
+joie heureux rire sourire tristesse content
+jumeau frère pareil deux ressembler naître
+larme pleurer œil goutte triste couler
+malade lit fièvre médecin hôpital toux
+maman mère papa enfant femme fête
+mamie papi tricot gâteaux vieille petits
+mariage bague église robe témoin anneau
+mensonge vérité nez Pinocchio faux dire
+naissance bébé maternité jour arriver monde
+papa père maman homme fête enfant
+peur noir crier monstre trembler ventre
+photo appareil image souvenir sourire cadre
+police uniforme sirène voleur commissariat arrêter
+politesse merci bonjour formule pardon éducation
+prison barreaux voleur cellule gardien évasion
+rêve nuit dormir cauchemar imaginer nuage
+rire blague drôle clown éclat joie
+secret chut dire chuchoter garder cacher
+silence bruit chut taire bibliothèque minute
+soldat armée guerre uniforme fusil plomb
+sourire dents bouche joie photo lèvres
+surprise cadeau anniversaire cacher attendre étonner
+tristesse pleurer larmes joie chagrin mélancolie
+vérité mensonge dire vrai jurer sérum
+vieux âge jeune rides canne grand
+voleur police argent masque bijoux cambrioler
+`,
+      corse: `
+abandon chien laisser quitter renoncer été
+adversaire contre ennemi match battre rival
+alibi crime preuve suspect police innocent
+alliance bague mariage doigt accord pays
+ambiance soirée musique fête lumière bonne
+amnésie mémoire oublier perdre passé souvenir
+ancêtre famille arbre gaulois vieux généalogie
+anecdote histoire petite raconter drôle détail
+arrogance prétentieux supérieur fier mépris orgueil
+audace oser courage risque culot timide
+bavard parler pie langue arrêter silence
+bénévole gratuit aider association payer temps
+caprice enfant pleurer star exiger supermarché
+célibataire seul couple marié bague solitude
+chantage menace argent photos lettre céder
+charlatan faux médecin escroc remèdes tromper
+coïncidence hasard même étrange tomber temps
+complice crime aider voleur ensemble regard
+compromis accord milieu concession moitié couple
+confiance croire trahir aveugle soi ami
+conscience bonne Jiminy tranquille morale perdre
+conseil donner avis aider ministres ami
+curiosité défaut chat savoir questions vilain
+débat télévision opinion candidats discuter arguments
+dette argent devoir rembourser banque prêt
+dictateur pouvoir Chaplin tyran régime peuple
+dilemme choix deux difficile cornélien hésiter
+divorce mariage séparer juge couple avocat
+égalité liberté fraternité même femmes score
+élection voter président urne candidat bulletin
+embuscade piège attaque cacher surprise guerre
+énigme sphinx résoudre réponse mystère Fort
+ennui temps rien long bâiller pluie
+enquête police indice détective meurtre questions
+évasion prison tunnel fuir fiscale liberté
+exil partir pays loin roi Hugo
+fiançailles bague mariage promesse couple demande
+fidélité couple tromper chien carte amour
+fierté honneur orgueil paon réussite torse
+fortune argent riche roue bonne millions
+générosité donner cœur partager avare offrir
+hasard dé chance loterie coïncidence grand
+héritage mort argent notaire famille testament
+humour blague rire noir drôle anglais
+hypocrisie faux sourire sincère double masque
+illusion optique magie réalité croire mirage
+impatience attendre vite nerveux Noël trépigner
+indice détective preuve trouver empreinte piste
+indifférence rien ignorer froid sentiment épaules
+innocent coupable prison juge naïf agneau
+ironie contraire humour second moquer sarcasme
+jalousie envie couple vert Othello soupçon
+jury vote tribunal Cannes membres délibérer
+justice tribunal balance juge loi avocat
+liberté statue prison égalité choix Éluard
+malentendu comprendre erreur mal quiproquo dispute
+méfiance confiance douter prudent soupçon étranger
+mélancolie triste automne passé nostalgie spleen
+nostalgie passé enfance regret souvenir avant
+obéissance chien ordre règles enfant soumis
+optimiste verre plein positif espoir moitié
+orgueil fier péché préjugés ego blesser
+otage rançon prison libérer terroriste braquage
+panique peur foule fuir bouton crise
+pardon excuse désolé demander faute oublier
+pari argent jouer cheval miser gagner
+patience attendre calme ange longtemps cartes
+préjugé avant juger orgueil racisme idée
+promesse tenir parole serment jurer politique
+prudence attention route danger lentement mère
+querelle dispute mots fâcher clocher bagarre
+rançon otage payer kidnapping argent gloire
+remords regret culpabilité conscience faute crime
+réputation bonne connue opinion nom détruire
+rivalité concurrence ennemi équipe jalousie duel
+rumeur bruit courir faux bouche ragot
+sagesse dent vieux philosophe calme singes
+scandale journaux choc politique affaire célèbre
+serment jurer promesse Hippocrate main croix
+solitude seul isolé personne ermite île
+soupçon doute police peu coupable méfier
+superstition chat noir échelle malheur treize
+sympathie aimer agréable gentil capital accueil
+témoin voir mariage accident tribunal relais
+tentation pomme résister envie île diable
+timidité rougir parler oser réservé maladif
+tolérance accepter différence respect zéro autre
+trahison Judas ami couteau confiance dos
+tricherie cartes jeu copier règles examen
+vengeance plat froid rancune œil rendre
+verdict juge coupable tribunal fin procès
+`
+    }
+  };
+
+  const themes = Object.entries(THEMES).map(([cle, t]) => ({ cle, nom: t.nom }));
+  const liste = themes.flatMap(({ cle }) => ["facile", "corse"].flatMap(niveau =>
+    THEMES[cle][niveau].trim().split("\n").map(ligne => {
+      const [mot, ...interdits] = ligne.trim().split(/\s+/);
+      return { mot, theme: cle, niveau, interdits };
+    })));
+  const parMot = new Map(liste.map(m => [m.mot, m]));
+
+  return {
+    themes, liste,
+    // Sans thème choisi : toute la banque. Niveau « melange » : faciles et corsés.
+    choisir: (cles, niveau) => liste
+      .filter(m => (!cles.length || cles.includes(m.theme)) && (niveau === "melange" || m.niveau === niveau))
+      .map(m => m.mot),
+    interdits: (mot, n) => (parMot.get(mot)?.interdits || []).slice(0, n)
+  };
+})();
 if (typeof module !== "undefined") module.exports = MOTS;

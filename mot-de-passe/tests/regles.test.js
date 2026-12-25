@@ -209,25 +209,140 @@ test("tirage : pas de répétition tant que la banque n'est pas épuisée", () =
   const banque = liste(12);
   let vus = [];
   const tires = [];
-  for (let i = 0; i < 4; i++) { const t = R.tirer(banque, 3, vus); vus = t.vus; tires.push(...t.mots); }
+  for (let i = 0; i < 4; i++) {
+    const t = R.tirer({ banque, n: 3, vus });
+    vus = [...t.vus, ...t.mots];
+    tires.push(...t.mots);
+  }
   assert.equal(new Set(tires).size, 12);
-  const suite = R.tirer(banque, 3, vus);
-  assert.equal(suite.mots.length, 3);
+  const suite = R.tirer({ banque, n: 3, vus });
   assert.equal(new Set(suite.mots).size, 3);
-  assert.equal(suite.vus.length, 3);
+  assert.deepEqual(suite.vus, []);
 });
 
-test("tirage : quand il reste trop peu de mots neufs, aucun doublon dans le même tirage", () => {
+test("tirage : une banque épuisée se vide de ses anciens mots, jamais de ceux de la partie en cours", () => {
   const banque = liste(10);
-  const t = R.tirer(banque, 5, banque.slice(0, 8));
+  const t = R.tirer({ banque, n: 5, vus: [...banque.slice(0, 8), "ailleurs"], joues: ["mot0", "mot1"] });
   assert.equal(new Set(t.mots).size, 5);
+  assert.ok(!t.mots.includes("mot0") && !t.mots.includes("mot1"));
+  assert.ok(t.mots.includes("mot8") && t.mots.includes("mot9"));
+  assert.ok(t.vus.includes("ailleurs"));
 });
 
-test("banque : mots uniques, simples, en minuscules et en nombre suffisant", () => {
-  const tous = [...MOTS.facile, ...MOTS.corse];
-  const doublons = tous.filter((m, i) => tous.indexOf(m) !== i);
-  assert.deepEqual(doublons, []);
-  assert.deepEqual(tous.filter(m => !/^[a-zàâäçéèêëîïôöùûüœ]{3,14}$/.test(m)), []);
-  assert.ok(MOTS.facile.length >= 300, "facile : " + MOTS.facile.length);
-  assert.ok(MOTS.corse.length >= 200, "corsé : " + MOTS.corse.length);
+test("tirage : si la partie a tout joué, on puise dans la réserve avant de répéter", () => {
+  const t = R.tirer({ banque: ["a", "b"], reserve: ["a", "b", "c"], n: 2, vus: [], joues: ["a", "b"] });
+  assert.ok(t.mots.includes("c"));
+  assert.equal(new Set(t.mots).size, 2);
+});
+
+// ---------- Niveaux ----------
+test("niveaux : Expert laisse moins de temps et moins d'indices que Détente", () => {
+  const [d, c, e] = ["facile", "melange", "corse"].map(R.reglages);
+  for (const jeu of ["rapidite", "palier", "initiales", "interdits"]) assert.ok(d[jeu].duree > c[jeu].duree && c[jeu].duree > e[jeu].duree, jeu);
+  assert.ok(d.palier.indices > c.palier.indices && c.palier.indices > e.palier.indices);
+  assert.ok(d.interdits.interdits < c.interdits.interdits && c.interdits.interdits < e.interdits.interdits);
+  assert.equal(c.rapidite.duree, 30); // Classique = règles de l'émission
+  assert.equal(c.palier.duree, 60);
+});
+
+test("niveaux : le dernier palier de Détente permet encore une erreur", () => {
+  const partie = R.creerPartie({ mode: "finale", joueurs: [["Léa", "Tom"]], niveau: "facile" });
+  const tailles = [];
+  while (partie.phase === "palier") { tailles.push(R.nombreDeMots(partie)); R.validerPassage(partie, passageAvec(partie, 5)); }
+  assert.deepEqual(tailles, [10, 9, 8, 7, 6]);
+  assert.equal(partie.gains, 1000);
+});
+
+test("niveaux : le nombre d'indices suit le niveau", () => {
+  const p = jouer(R.creerPassage("palier", liste(9), "corse"), "indice", "indice", "indice");
+  assert.equal(p.indices, 2);
+});
+
+// ---------- Mots interdits ----------
+const INTERDITS = { mode: "interdits", joueurs: JOUEURS };
+
+test("mots interdits : un mot trouvé rapporte un point, un bip en coûte un", () => {
+  const p = jouer(R.creerPassage("interdits", liste(25)), "trouve", "trouve", "trouve", "bip", "passe", "temps");
+  const b = R.bilan(p);
+  assert.deepEqual([b.trouves, b.bips, b.passes, b.score], [3, 1, 1, 2]);
+});
+
+test("mots interdits : le score d'un passage ne descend pas sous zéro", () => {
+  assert.equal(R.bilan(jouer(R.creerPassage("interdits", liste(25)), "bip", "bip", "temps")).score, 0);
+});
+
+test("mots interdits : trois mots passés au plus, et un mot passé ne revient pas", () => {
+  const p = jouer(R.creerPassage("interdits", liste(25)), "passe", "passe", "passe", "passe");
+  assert.equal(R.bilan(p).passes, 3);
+  assert.equal(R.motCourant(p), "mot3");
+  R.annuler(p);
+  assert.equal(R.motCourant(p), "mot2");
+});
+
+test("mots interdits : la correction passe aussi par le bip", () => {
+  const p = jouer(R.creerPassage("interdits", liste(25)), "trouve", "temps");
+  const suite = [1, 2, 3].map(() => R.corriger(p, 0).statuts[0]);
+  assert.deepEqual(suite, ["perdu", "bip", "trouve"]);
+});
+
+test("mots interdits : chacun fait deviner une fois, le meilleur duo gagne", () => {
+  const partie = R.creerPartie(INTERDITS), ordre = [];
+  for (const n of [4, 5, 3, 6]) { ordre.push(R.roles(partie).donneur); R.validerPassage(partie, passageAvec(partie, n)); }
+  assert.deepEqual(ordre, ["Léa", "Zoé", "Tom", "Max"]);
+  assert.deepEqual(partie.scores, [7, 11]);
+  assert.equal(partie.phase, "fin");
+  assert.equal(partie.finaliste, 1);
+});
+
+test("mots interdits : à égalité, chaque duo rejoue jusqu'à ce qu'un écart se fasse", () => {
+  const partie = R.creerPartie(INTERDITS);
+  for (const n of [3, 3, 3, 3]) R.validerPassage(partie, passageAvec(partie, n));
+  assert.equal(partie.phase, "interdits");
+  assert.equal(R.roles(partie).donneur, "Léa");
+  R.validerPassage(partie, passageAvec(partie, 4));
+  assert.equal(partie.phase, "interdits"); // l'autre duo doit pouvoir répondre
+  R.validerPassage(partie, passageAvec(partie, 2));
+  assert.equal(partie.phase, "fin");
+  assert.equal(partie.finaliste, 0);
+});
+
+test("mots interdits : un duo seul joue deux passages", () => {
+  const partie = R.creerPartie({ mode: "interdits", joueurs: [["Léa", "Tom"]] });
+  assert.equal(R.partieValide(JSON.parse(JSON.stringify(partie))), true);
+  R.validerPassage(partie, passageAvec(partie, 4));
+  assert.equal(R.roles(partie).donneur, "Tom");
+  R.validerPassage(partie, passageAvec(partie, 5));
+  assert.equal(partie.phase, "fin");
+  assert.deepEqual(partie.scores, [9]);
+});
+
+// ---------- Banque de mots ----------
+const LETTRES = /^[a-zàâäçéèêëîïôöùûüœ]{3,14}$/;
+test("banque : mots uniques, simples et en minuscules", () => {
+  const tous = MOTS.liste.map(m => m.mot);
+  assert.deepEqual(tous.filter((m, i) => tous.indexOf(m) !== i), []);
+  assert.deepEqual(tous.filter(m => !LETTRES.test(m)), []);
+});
+
+test("banque : chaque thème suffit à une partie complète, à tous les niveaux", () => {
+  for (const { cle } of MOTS.themes) {
+    const facile = MOTS.choisir([cle], "facile").length, corse = MOTS.choisir([cle], "corse").length;
+    assert.ok(facile >= 40 && corse >= 40, `${cle} : ${facile} faciles, ${corse} corsés`);
+    assert.equal(MOTS.choisir([cle], "melange").length, facile + corse);
+  }
+  assert.equal(MOTS.choisir([], "melange").length, MOTS.liste.length);
+  assert.equal(MOTS.choisir(["animaux", "nature"], "facile").length, MOTS.choisir(["animaux"], "facile").length + MOTS.choisir(["nature"], "facile").length);
+});
+
+test("banque : cinq mots interdits distincts par mot, sans répéter le mot ni sa famille", () => {
+  const debut = m => m.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 4);
+  const fautes = MOTS.liste.filter(({ mot, interdits }) => interdits.length !== 5 || new Set(interdits).size !== 5
+    || interdits.some(i => !LETTRES.test(i.toLowerCase()) && !/^(os|or|dé|fil|lac)$/.test(i))
+    || interdits.some(i => debut(i) === debut(mot)));
+  assert.deepEqual(fautes.map(f => f.mot + " : " + f.interdits.join(" ")), []);
+});
+
+test("banque : on affiche les premiers mots interdits, les plus évidents", () => {
+  assert.deepEqual(MOTS.interdits("abeille", 3), ["miel", "ruche", "piquer"]);
+  assert.equal(MOTS.interdits("abeille", 5).length, 5);
 });
